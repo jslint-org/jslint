@@ -5681,6 +5681,17 @@ function jslint_phase3_parse(state) {
 
             return stop("expected_identifier_a", name);
         }
+
+// PR-xxx - Warn 'aa.hasOwnProperty(bb)', which fails on an object without a
+// prototype, or with its own property of that name.
+
+        if (name.id === "hasOwnProperty") {
+
+// test_cause:
+// ["aa.hasOwnProperty", "infix_dot", "expected_a_b", "hasOwnProperty", 4]
+
+            warn("expected_a_b", name, "Object.hasOwn", "hasOwnProperty");
+        }
         advance();
         survey(name);
 
