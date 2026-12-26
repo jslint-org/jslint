@@ -1301,7 +1301,7 @@ function jslint(
             aa.id !== "(" &&
             aa.arity !== "assignment" &&
 
-// PR-xxx - Bugfix - Compare names by <id>, so a property named function is not
+// PR-522 - Bugfix - Compare names by <id>, so a property named function is not
 // weird, and compare <optional>, so 'aa[bb]' does not equal 'aa?.[bb]'.
 
             aa.name?.id === bb.name?.id &&
@@ -4569,7 +4569,7 @@ function jslint_phase2_lex(state) {
             warn("expected_a_before_b", token_prv, "0", ".");
         }
 
-// PR-xxx - Bugfix - A keyword after '?.' is a name too, so the slash in
+// PR-522 - Bugfix - A keyword after '?.' is a name too, so the slash in
 // 'aa?.in / bb' is a division.
 
 // test_cause:
@@ -4648,7 +4648,7 @@ function jslint_phase2_lex(state) {
             break;
         case "}":
 
-// PR-xxx - A dangling '}' closes nothing, so forget the last opener. Else
+// PR-522 - A dangling '}' closes nothing, so forget the last opener. Else
 // 'let bb} = aa' marked an earlier, closed '{' as a pattern.
 
             opener_popped = empty();
@@ -4662,7 +4662,7 @@ function jslint_phase2_lex(state) {
             opener_popped.fart = the_token;
             break;
 
-// PR-xxx - Mark the '{' of '{aa}.bb', since it starts an expression, not a
+// PR-522 - Mark the '{' of '{aa}.bb', since it starts an expression, not a
 // destructuring-pattern.
 
         case "] (":
@@ -4943,7 +4943,7 @@ function jslint_phase3_parse(state) {
                 warn("unexpected_a", right);
             }
 
-// PR-xxx - Bugfix - Only '=' takes a pattern, whose targets <name_parse> has
+// PR-522 - Bugfix - Only '=' takes a pattern, whose targets <name_parse> has
 // checked. '[aa] += bb' and '([aa]) = bb' are SyntaxErrors.
 
             if (the_token.name_list === undefined) {
@@ -5348,10 +5348,10 @@ function jslint_phase3_parse(state) {
         }
         function name_first({name_list}) {
 
-// PR-xxx - This function will return the id of the first name declared, past
+// PR-522 - This function will return the id of the first name declared, past
 // any default that comes before it in <name_list>, or undefined for '{} = aa'.
 
-// PR-xxx - Bugfix - A statement '(let);' has no <name_list>.
+// PR-522 - Bugfix - A statement '(let);' has no <name_list>.
 
 // test_cause:
 // ["let aa;(let)", "name_first", "(live)", "", 0]
@@ -5381,7 +5381,7 @@ function jslint_phase3_parse(state) {
 // This function will warn '{aa: aa}', since '{aa}' is shorter. It warns at
 // <the_colon>, so <value> can still have a warning of its own.
 
-// PR-xxx - Warn '{aa: aa}' in a destructuring-pattern, like in an
+// PR-522 - Warn '{aa: aa}' in a destructuring-pattern, like in an
 // object-literal.
 
         if (
@@ -5724,7 +5724,7 @@ function jslint_phase3_parse(state) {
             return stop("expected_identifier_a", name);
         }
 
-// PR-xxx - Warn 'aa.hasOwnProperty(bb)', which fails on an object without a
+// PR-522 - Warn 'aa.hasOwnProperty(bb)', which fails on an object without a
 // prototype, or with its own property of that name.
 
         if (name.id === "hasOwnProperty") {
@@ -6635,11 +6635,11 @@ function jslint_phase3_parse(state) {
 
             !(the_symbol.id === "import" && token_nxt.id === "(") &&
 
-// PR-xxx - Allow variable named async to start a statement, like 'async.aa();'.
+// PR-522 - Allow variable named async to start a statement, like 'async.aa();'.
 
             !(the_symbol.id === "async" && token_nxt.id !== "function") &&
 
-// PR-xxx - Allow 'for ({aa} = bb; ...)', where '{' cannot start a block.
+// PR-522 - Allow 'for ({aa} = bb; ...)', where '{' cannot start a block.
 
             !(first.for_init && first.id === "{")
         ) {
@@ -6656,7 +6656,7 @@ function jslint_phase3_parse(state) {
                 the_statement.wrapped &&
                 the_statement.id !== "(" &&
 
-// PR-xxx - Allow object-destructuring-assignment '({aa} = ...);', which needs
+// PR-522 - Allow object-destructuring-assignment '({aa} = ...);', which needs
 // its parens.
 
                 the_statement.expression?.[0]?.id !== "{"
@@ -6736,7 +6736,7 @@ function jslint_phase3_parse(state) {
         const the_function = token_nxt.fart || token_nxt;
         if (token_nxt.id !== "function" && !token_nxt.fart) {
 
-// PR-xxx - Allow variable named async, like '[async] = aa'.
+// PR-522 - Allow variable named async, like '[async] = aa'.
 
 // test_cause:
 // [";[async]=0", "prefix_async", "(live)", "", 0]
@@ -6853,7 +6853,7 @@ function jslint_phase3_parse(state) {
                 advance();
                 if (key.id === "[") {
 
-// PR-xxx - Allow property-names like '{[aa]: bb} = cc' and '{"a-b": aa} = cc'.
+// PR-522 - Allow property-names like '{[aa]: bb} = cc' and '{"a-b": aa} = cc'.
 // A computed one goes into <name_list>, like a default.
 
 // test_cause:
@@ -6885,7 +6885,7 @@ function jslint_phase3_parse(state) {
                 (name.id === "[" || name.id === "{") &&
                 !name.is_operand &&
 
-// PR-xxx - The rest in braces takes no pattern. '({...{aa}} = bb)' is a
+// PR-522 - The rest in braces takes no pattern. '({...{aa}} = bb)' is a
 // SyntaxError.
 
                 !(is_lbrace && is_ellipsis)
@@ -6914,7 +6914,7 @@ function jslint_phase3_parse(state) {
             } else {
                 if (is_assignment && name === token_nxt) {
 
-// PR-xxx - Allow member-expression like 'aa.bb' or 'aa[bb]' as target in
+// PR-522 - Allow member-expression like 'aa.bb' or 'aa[bb]' as target in
 // destructuring-assignment '[aa.bb] = ...', which declares nothing.
 
 // test_cause:
@@ -6964,7 +6964,7 @@ function jslint_phase3_parse(state) {
             }
             if (is_ellipsis) {
 
-// PR-xxx - Allow a rest after a default, like '(aa = 0, ...bb)', since a rest
+// PR-522 - Allow a rest after a default, like '(aa = 0, ...bb)', since a rest
 // is never required. It takes no default, so stop on '...aa = 0'.
 
 // test_cause:
@@ -6986,7 +6986,7 @@ function jslint_phase3_parse(state) {
                     the_destructure.open = true;
                 }
 
-// PR-xxx - Allow a default on any target, like '{aa: bb = 0}' or
+// PR-522 - Allow a default on any target, like '{aa: bb = 0}' or
 // '{aa: {bb} = {}}'. It goes into <name_list> before the names of its target,
 // under id "=", so that it is walked before them.
 
@@ -7009,7 +7009,7 @@ function jslint_phase3_parse(state) {
                 !is_lbrace && !the_function && token_nxt.id === ","
             ) {
 
-// PR-xxx - Allow more than one hole in a row, like '[aa, , , bb]'.
+// PR-522 - Allow more than one hole in a row, like '[aa, , , bb]'.
 
 // test_cause:
 // ["([,aa])=>0", "prefix_destructure", "(live)", "", 0]
@@ -7020,7 +7020,7 @@ function jslint_phase3_parse(state) {
             }
             if (token_nxt.id === closer) {
 
-// PR-xxx - Warn empty pattern '{} = aa' and trailing comma '{aa,} = bb', and do
+// PR-522 - Warn empty pattern '{} = aa' and trailing comma '{aa,} = bb', and do
 // not stop.
 
 // test_cause:
@@ -7389,7 +7389,7 @@ function jslint_phase3_parse(state) {
                 syntax_dict[token_nxt.id] &&
                 syntax_dict[token_nxt.id].fud_stmt &&
 
-// PR-xxx - Allow a keyword that can also start an expression, like
+// PR-522 - Allow a keyword that can also start an expression, like
 // '() => async () => 0', 'async () => await aa' and '() => import("aa")'.
 
                 !syntax_dict[token_nxt.id].nud_prefix &&
@@ -7516,7 +7516,7 @@ function jslint_phase3_parse(state) {
 
             if (token_nxt.id !== "(") {
 
-// PR-xxx - Bugfix - Stop on a name after an accessor's computed key, like
+// PR-522 - Bugfix - Stop on a name after an accessor's computed key, like
 // '{get [aa] bb() {}}'.
 
 // test_cause:
@@ -7712,7 +7712,7 @@ function jslint_phase3_parse(state) {
         the_brace.expression = [];
         if (the_brace.assignment) {
 
-// PR-xxx - Add ES2015-feature object-destructuring-assignment '({aa} = ...);'.
+// PR-522 - Add ES2015-feature object-destructuring-assignment '({aa} = ...);'.
 
             return prefix_destructure_assignment(the_brace.assignment);
         }
@@ -8145,7 +8145,7 @@ function jslint_phase3_parse(state) {
                 the_thing = parse_statement_single();
                 if (the_thing.id !== "function") {
 
-// PR-xxx - Bugfix - Stop on 'export async', instead of crash.
+// PR-522 - Bugfix - Stop on 'export async', instead of crash.
 
 // test_cause:
 // ["export async", "stmt_export", "unexpected_a", "async", 8]
@@ -8381,7 +8381,7 @@ function jslint_phase3_parse(state) {
                 the_variable = parse_statement_single();
                 the_for.for_of = the_variable;
 
-// PR-xxx - Bugfix - Stop on 'for (let aa bb) {}', instead of crash.
+// PR-522 - Bugfix - Stop on 'for (let aa bb) {}', instead of crash.
 
                 the_operator = the_variable.operator || token_nxt;
                 break;
@@ -8397,7 +8397,7 @@ function jslint_phase3_parse(state) {
                     !token_nxt.is_operand
                 ) {
 
-// PR-xxx - Allow a destructuring-pattern as target, like
+// PR-522 - Allow a destructuring-pattern as target, like
 // 'for ({aa = 0} of bb)'.
 
 // test_cause:
@@ -9035,7 +9035,7 @@ function jslint_phase3_parse(state) {
                 advance("(");
                 if (token_nxt.id === "[" || token_nxt.id === "{") {
 
-// PR-xxx - Allow destructured catch-variable 'catch ({aa})'.
+// PR-522 - Allow destructured catch-variable 'catch ({aa})'.
 
 // test_cause:
 // ["try{}catch([aa]){}", "stmt_try", "(live)", "", 0]
@@ -9335,7 +9335,7 @@ function jslint_phase3_parse(state) {
             break;
         case "`":
 
-// PR-xxx - A template property-name '{`aa`: bb} = cc' has no value yet, and
+// PR-522 - A template property-name '{`aa`: bb} = cc' has no value yet, and
 // <name_parse> stops after it.
 
             if (name.value?.length === 1) {
@@ -9849,7 +9849,7 @@ function jslint_phase4_walk(state) {
                 role: "variable",
                 scope_declared: token_global,
 
-// PR-xxx - Bugfix - Mark 'used', the global-variable, since a file may only
+// PR-522 - Bugfix - Mark 'used', the global-variable, since a file may only
 // assign it. Else unused_a crashed, having no line to warn at.
 
                 used: true
@@ -9911,7 +9911,7 @@ function jslint_phase4_walk(state) {
             if (
                 right &&
 
-// PR-xxx - Bugfix - Allow 'aa ??= "bb"', like 'aa = "bb"'.
+// PR-522 - Bugfix - Allow 'aa ??= "bb"', like 'aa = "bb"'.
 
                 !["&&=", "??=", "||="].includes(thing.id) &&
                 (
@@ -10136,7 +10136,7 @@ function jslint_phase4_walk(state) {
             left.constant === true ||
             (thing.id === "&&" && right.constant === true) ||
 
-// PR-xxx - Bugfix - Warn 'aa === bb ?? cc', since a boolean is never nullish.
+// PR-522 - Bugfix - Warn 'aa === bb ?? cc', since a boolean is never nullish.
 
             (thing.id === "??" && relationop[left.id] === true)
         ) {
@@ -10590,7 +10590,7 @@ function jslint_phase4_walk(state) {
         if (relationop[thing.id] === true) {
             let [left, right] = thing.expression;
 
-// PR-xxx - Bugfix - Check '"aa" === typeof bb' like 'typeof bb === "aa"'.
+// PR-522 - Bugfix - Check '"aa" === typeof bb' like 'typeof bb === "aa"'.
 
             if (right.id === "typeof") {
                 [left, right] = [right, left];
@@ -11021,7 +11021,7 @@ function jslint_phase5_whitage(state) {
 
     function at_margin(fit) {
 
-// PR-xxx - Bugfix - Keep the column at 0 or above. Else autofix crashed on a
+// PR-522 - Bugfix - Keep the column at 0 or above. Else autofix crashed on a
 // 'case' in a closed form top-level switch, whose margin is already 0.
 
         expected_at(Math.max(0, margin + fit));

@@ -1526,7 +1526,7 @@ aa(bb, cc, dd, ee, ff, gg);
                     return source;
                 }),
 
-// PR-xxx - Allow member-targets in destructuring-assignment.
+// PR-522 - Allow member-targets in destructuring-assignment.
 
                 (`
 let aa = [0, 1];
@@ -1543,7 +1543,7 @@ let ee = 0;
 bb();
                 `),
 
-// PR-xxx - Allow string and computed property-names in destructuring.
+// PR-522 - Allow string and computed property-names in destructuring.
 
                 (`
 let aa = function (bb, {
@@ -1555,7 +1555,7 @@ let aa = function (bb, {
 aa();
                 `),
 
-// PR-xxx - Allow a default on any target, and read a name declared before it.
+// PR-522 - Allow a default on any target, and read a name declared before it.
 
                 (`
 let aa = function ({
@@ -1570,7 +1570,7 @@ let aa = function ({
 aa();
                 `),
 
-// PR-xxx - Allow computed property-name in destructuring-assignment.
+// PR-522 - Allow computed property-name in destructuring-assignment.
 
                 (`
 let aa = {};
@@ -1582,7 +1582,7 @@ let cc = "";
 aa(bb);
                 `),
 
-// PR-xxx - Allow object-destructuring-assignment.
+// PR-522 - Allow object-destructuring-assignment.
 
                 (`
 let aa = {};
@@ -1625,7 +1625,7 @@ let cc = 0;
 aa();
                 `),
 
-// PR-xxx - Bugfix - Order a declaration by its first name in the source, 'cc',
+// PR-522 - Bugfix - Order a declaration by its first name in the source, 'cc',
 // not by its first nested name 'aa'.
 
                 (`
@@ -1959,7 +1959,7 @@ export default Object.freeze(async function () {
             ],
             nullish: [
 
-// PR-xxx - Bugfix - Allow comparison beside '??', and in logical-assignment and
+// PR-522 - Bugfix - Allow comparison beside '??', and in logical-assignment and
 // tagged-template, like '||', '=' and call.
 
                 "String(String.aa ?? (String.bb === String.cc));",
@@ -1990,7 +1990,7 @@ export default Object.freeze(async function () {
                 "String((String?.aa)``);",
                 "String().aa?.bb?.cc();",
 
-// PR-xxx - Bugfix - Fix jslint treating 'aa[bb]' and 'aa?.[bb]' as equal.
+// PR-522 - Bugfix - Fix jslint treating 'aa[bb]' and 'aa?.[bb]' as equal.
 
                 "String(String?.[0] || String[0]);",
                 "String(String?.in / 0);",
@@ -2170,7 +2170,7 @@ try {
 }
                 `),
 
-// PR-xxx - Allow destructured catch-variable, and walk its default.
+// PR-522 - Allow destructured catch-variable, and walk its default.
 
                 (`
 try {
@@ -2471,7 +2471,7 @@ aa("${"a".repeat(80)}");
             ).replace((/<dl>/g), "\n<dl>");
         }
 
-// PR-xxx - The report lists parameter names only, not the defaults kept
+// PR-522 - The report lists parameter names only, not the defaults kept
 // beside them in <name_list>.
 
         assertOrThrow(
@@ -2481,7 +2481,7 @@ aa("${"a".repeat(80)}");
             "Expected parameters 'bb, cc'."
         );
 
-// PR-xxx - The report lists a destructured catch-variable as an exception.
+// PR-522 - The report lists a destructured catch-variable as an exception.
 
         assertOrThrow(
             reportFunction(String(`
@@ -2870,7 +2870,7 @@ ff();
         "test empty-pattern handling-behavior"
     ), function () {
 
-// PR-xxx - An empty pattern has no name to order, before or after a named one.
+// PR-522 - An empty pattern has no name to order, before or after a named one.
 
         [
             "let zz = 0;\nlet {} = zz;",

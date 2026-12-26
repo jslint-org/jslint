@@ -1,7 +1,7 @@
 # Changelog
 
 # Todo
-- jslint - Review negative complexity of linting regexp.
+- jslint - Review negative complexity of regexp-logic.
 - jslint - Review infix-operator binding-powers.
 - jslint - Review negative complexity of switch-statement over if/else.
 - jslint-cli - Lint every file argument, as 'node jslint.mjs aa.mjs bb.mjs' now lints 'aa.mjs' and silently skips 'bb.mjs'.
@@ -15,7 +15,9 @@
 
 # v2026.12.30
 - jslint - Destructuring - Allow a default on any target 'function aa({bb} = {})', a member-target '[aa.bb] = cc', a statement '({aa} = bb)', a computed or string key '{[aa]: bb} = cc', and catch-variable 'catch ({aa})'.
+- jslint - Allow arrow-function 'async () => await aa' and '() => import(aa)', a default before a rest-parameter '(aa = 0, ...bb)', and a comparison after nullish '??', 'aa ?? (bb === cc)'.
 - jslint - Warn 'aa.hasOwnProperty(bb)', naming 'Object.hasOwn(aa, bb)'.
+- jslint - Warn '(aa?.[0]) = bb' and 'new Aa?.()' as SyntaxErrors, and a nullish '??' that never varies, 'null ?? aa' and 'aa ?? aa'.
 
 # v2026.11.29
 - jslint-ecma - Add ES2015-feature computed property-name '{[aa]: bb}', '{[aa]() {}}', '{get [aa]() {}}', string-key method '{"a-b"() {}}' and accessor, and 'super.aa' under option this, and warn a constant key '{["aa"]: bb}'; not yet in destructuring.
