@@ -721,6 +721,13 @@ aa();
             JSON.stringify(result.warnings)
         );
 
+// A 'case' in a closed form top-level switch goes to column 0, never below it.
+
+        assertAutofix(
+            "switch(0){case 1: //jslint-ignore-line\ncase 0:\nbreak;}\n",
+            "switch(0){case 1: //jslint-ignore-line\n  case 0:break;}\n"
+        );
+
 // A too_long ALREADY in the source does not block autofix - the fix is made,
 // and too_long is still reported.
 
@@ -1816,6 +1823,7 @@ String
                 "/*jslint-disable*/\n0\n/*jslint-enable*/"
             ],
             jslint_ignore_line: [
+                "/*global aa*/\naa = 0; //jslint-ignore-line",
                 "0 //jslint-ignore-line",
                 "new aa //jslint-ignore-line"
             ],
@@ -1949,6 +1957,18 @@ export default Object.freeze(async function () {
             new: [
                 "new String`aa`();"
             ],
+            nullish: [
+
+// PR-xxx - Bugfix - Allow comparison beside '??', and in logical-assignment and
+// tagged-template, like '||', '=' and call.
+
+                "String(String.aa ?? (String.bb === String.cc));",
+                "String(String.raw`${String.aa === String.bb}`);",
+                "let aa = 0;\naa &&= String.aa === String.bb;\nString(aa);",
+                "let aa;\naa ??= \"aa\";\nString(aa);",
+                "let aa;\naa ??= String.aa === String.bb;\nString(aa);",
+                "let aa;\naa ||= String.aa === String.bb;\nString(aa);"
+            ],
             number: [
                 "String(0.0e0);",
                 "String(0b0);",
@@ -1966,7 +1986,15 @@ export default Object.freeze(async function () {
                 "String(1_234_234.1_234_234E1_234_234);"
             ],
             optional_chaining: [
+                "(String?.aa).bb = 0;",
+                "String((String?.aa)``);",
                 "String().aa?.bb?.cc();",
+
+// PR-xxx - Bugfix - Fix jslint treating 'aa[bb]' and 'aa?.[bb]' as equal.
+
+                "String(String?.[0] || String[0]);",
+                "String(String?.in / 0);",
+                "String(new(String?.aa)());",
                 "delete String?.[0];",
                 "delete String?.aa;"
             ],

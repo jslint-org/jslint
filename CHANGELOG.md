@@ -1,19 +1,21 @@
 # Changelog
 
 # Todo
+- jslint - Review negative complexity of linting regexp.
+- jslint - Review infix-operator binding-powers.
+- jslint - Review negative complexity of switch-statement over if/else.
 - jslint-cli - Lint every file argument, as 'node jslint.mjs aa.mjs bb.mjs' now lints 'aa.mjs' and silently skips 'bb.mjs'.
-- jslint - Destructuring - Allow a default on a destructured parameter 'function aa({bb} = {})', valid ES2015 but a stop now.
-- jslint - Destructuring - Allow catch-variable 'catch ({aa})', valid ES2015 but a stop now.
-- jslint - Destructuring - Allow a default in object destructuring-assignment '({aa = bb} = cc)', and a member-target '[aa.cc = bb] = cc', valid but stops now, and then warn a const reassigned by '({aa} = {})'.
-- jslint - Add warning for 'aa.hasOwnProperty(bb)' and 'Object.prototype.hasOwnProperty.call(aa, bb)', suggesting 'Object.hasOwn(aa, bb)'.
 - jslint - Check the target of a for-of or for-in head without const or let, e.g. 'for (aa + bb of cc)'.
 - jslint - Relax warning use_open for ternary-operator inside template-literal substitution '${...}'.
 - jslint - Revisit autofix of top-level whitespace, e.g. warning expected_space_a_b on line break inside closed-form expression, and on line break between an accessor's 'get' and its name.
 - jslint-directive - Add new directive 'tab' to support tab-indent.
 - jslint-ecma - Add ES2015-feature generators 'function*'.
-- jslint - Destructuring - Allow computed property-name 'const {[aa]: bb} = cc', valid ES2015 but a stop now.
 - jslint-ecma - Expand ES2015-feature-support for es-module-export-statement.
 - jslint - Add html and css linting back into jslint.
+
+# v2026.12.30
+- jslint - Destructuring - Allow a default on any target 'function aa({bb} = {})', a member-target '[aa.bb] = cc', a statement '({aa} = bb)', a computed or string key '{[aa]: bb} = cc', and catch-variable 'catch ({aa})'.
+- jslint - Warn 'aa.hasOwnProperty(bb)', naming 'Object.hasOwn(aa, bb)'.
 
 # v2026.11.29
 - jslint-ecma - Add ES2015-feature computed property-name '{[aa]: bb}', '{[aa]() {}}', '{get [aa]() {}}', string-key method '{"a-b"() {}}' and accessor, and 'super.aa' under option this, and warn a constant key '{["aa"]: bb}'; not yet in destructuring.
