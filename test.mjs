@@ -1993,6 +1993,10 @@ aa();
             ],
             property: [
 
+// Test variable named like a property of Object.prototype does not crash.
+
+                "/*global constructor*/\nconstructor.aa();",
+
 // PR-519 - Allow computed property-name, string-key method and accessor, and a
 // subscript of an array- or object-literal.
 
@@ -2864,7 +2868,13 @@ ff();
         const controlList = [];
         const fixtureLineList = [];
         const fixtureList = [];
-        const raiserList = ["stop", "stop_at", "warn", "warn_at"];
+
+// Skip <parse_comma_list> too, so a warning in its nameless callback is filed
+// under the function that called it.
+
+        const raiserList = [
+            "parse_comma_list", "stop", "stop_at", "warn", "warn_at"
+        ];
         const rgxFixtureLine = (
             /^\/\/ (?!\/\/).*, \d+\](?: \/\/jslint-ignore-line)?$/gm
         );
