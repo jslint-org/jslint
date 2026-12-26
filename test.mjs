@@ -1519,6 +1519,79 @@ aa(bb, cc, dd, ee, ff, gg);
                     return source;
                 }),
 
+// PR-xxx - Allow member-targets in destructuring-assignment.
+
+                (`
+let aa = [0, 1];
+let bb = {};
+let cc = 0;
+let dd = 1;
+let ee = 0;
+[aa[cc], aa[dd]] = [aa[dd], aa[cc]];
+[bb.cc, [bb[ee], ...bb.ee], , , cc] = aa;
+[
+    bb.ff = aa[0],
+    [dd] = aa
+] = aa;
+bb();
+                `),
+
+// PR-xxx - Allow string and computed property-names in destructuring.
+
+                (`
+let aa = function (bb, {
+    [bb]: cc,
+    "c-d": dd
+}) {
+    return [cc, dd];
+};
+aa();
+                `),
+
+// PR-xxx - Allow a default on any target, and read a name declared before it.
+
+                (`
+let aa = function ({
+    bb,
+    cc: dd = bb,
+    ee: {
+        ff = dd
+    } = {}
+} = {}, [gg] = []) {
+    return [bb, dd, ff, gg];
+};
+aa();
+                `),
+
+// PR-xxx - Allow computed property-name in destructuring-assignment.
+
+                (`
+let aa = {};
+let bb = 0;
+let cc = "";
+({
+    [cc]: bb
+} = aa);
+aa(bb);
+                `),
+
+// PR-xxx - Allow object-destructuring-assignment.
+
+                (`
+let aa = {};
+let bb = 0;
+let cc = 0;
+let dd = 0;
+({bb, cc} = aa);
+({
+    bb: aa.bb = dd,
+    cc: [aa.cc],
+    ...aa.dd
+} = aa);
+({bb, ...aa.cc} = aa);
+aa(bb, cc);
+                `),
+
 // PR-459 - Allow destructuring-assignment after function-definition.
 
                 (`
@@ -1543,6 +1616,20 @@ let cc = 0;
     ]
 ] = [];
 aa();
+                `),
+
+// PR-xxx - Bugfix - Order a declaration by its first name in the source, 'cc',
+// not by its first nested name 'aa'.
+
+                (`
+let bb = {};
+let {
+    cc = 0,
+    dd: {
+        aa
+    }
+} = bb;
+aa(cc);
                 `)
             ],
             directive: [
@@ -1911,6 +1998,9 @@ aa();
 
                 (`
 /*jslint getset*/
+String({function: function () {
+    return;
+}});
 String({get "a-b"() {
     return;
 }});
@@ -2045,6 +2135,19 @@ try {
     var aa = err; //jslint-ignore-line
 } finally {
     String(aa);
+}
+                `),
+
+// PR-xxx - Allow destructured catch-variable, and walk its default.
+
+                (`
+try {
+    String();
+} catch ({
+    cause: [aa],
+    message = aa
+}) {
+    String(message);
 }
                 `)
             ],
@@ -2335,6 +2438,31 @@ aa("${"a".repeat(80)}");
                 html.lastIndexOf("</div>\n</fieldset>")
             ).replace((/<dl>/g), "\n<dl>");
         }
+
+// PR-xxx - The report lists parameter names only, not the defaults kept
+// beside them in <name_list>.
+
+        assertOrThrow(
+            reportFunction(
+                "function aa({bb} = {}, cc = 0) {\n    return bb;\n}"
+            ).includes("<dt>parameter</dt><dd>bb, cc</dd>"),
+            "Expected parameters 'bb, cc'."
+        );
+
+// PR-xxx - The report lists a destructured catch-variable as an exception.
+
+        assertOrThrow(
+            reportFunction(String(`
+function aa() {
+    try {
+        aa();
+    } catch ({bb}) {
+        aa(bb);
+    }
+}
+            `).trim()).includes("<dt>exception</dt><dd>bb</dd>"),
+            "Expected exception 'bb'."
+        );
 
 // PR-516 - Bugfix - The report's function details list block-scoped names and
 // catch-variables, and mark closure only across a function boundary.
@@ -2705,6 +2833,23 @@ ff();
                 return code;
             }
         ), ["undeclared_a"]);
+    });
+    jstestIt((
+        "test empty-pattern handling-behavior"
+    ), function () {
+
+// PR-xxx - An empty pattern has no name to order, before or after a named one.
+
+        [
+            "let zz = 0;\nlet {} = zz;",
+            "let {} = 0;\nlet aa = 0;\naa();"
+        ].forEach(function (source) {
+            assertJsonEqual(jslint.jslint(source, {
+                beta: true
+            }).warnings.map(function ({code}) {
+                return code;
+            }), ["unexpected_a"], source);
+        });
     });
     jstestIt((
         "test warning-test-cause handling-behavior"
