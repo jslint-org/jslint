@@ -721,6 +721,13 @@ aa();
             JSON.stringify(result.warnings)
         );
 
+// A 'case' in a closed form top-level switch goes to column 0, never below it.
+
+        assertAutofix(
+            "switch(0){case 1: //jslint-ignore-line\ncase 0:\nbreak;}\n",
+            "switch(0){case 1: //jslint-ignore-line\n  case 0:break;}\n"
+        );
+
 // A too_long ALREADY in the source does not block autofix - the fix is made,
 // and too_long is still reported.
 
@@ -1519,6 +1526,79 @@ aa(bb, cc, dd, ee, ff, gg);
                     return source;
                 }),
 
+// PR-522 - Allow member-targets in destructuring-assignment.
+
+                (`
+let aa = [0, 1];
+let bb = {};
+let cc = 0;
+let dd = 1;
+let ee = 0;
+[aa[cc], aa[dd]] = [aa[dd], aa[cc]];
+[bb.cc, [bb[ee], ...bb.ee], , , cc] = aa;
+[
+    bb.ff = aa[0],
+    [dd] = aa
+] = aa;
+bb();
+                `),
+
+// PR-522 - Allow string and computed property-names in destructuring.
+
+                (`
+let aa = function (bb, {
+    [bb]: cc,
+    "c-d": dd
+}) {
+    return [cc, dd];
+};
+aa();
+                `),
+
+// PR-522 - Allow a default on any target, and read a name declared before it.
+
+                (`
+let aa = function ({
+    bb,
+    cc: dd = bb,
+    ee: {
+        ff = dd
+    } = {}
+} = {}, [gg] = []) {
+    return [bb, dd, ff, gg];
+};
+aa();
+                `),
+
+// PR-522 - Allow computed property-name in destructuring-assignment.
+
+                (`
+let aa = {};
+let bb = 0;
+let cc = "";
+({
+    [cc]: bb
+} = aa);
+aa(bb);
+                `),
+
+// PR-522 - Allow object-destructuring-assignment.
+
+                (`
+let aa = {};
+let bb = 0;
+let cc = 0;
+let dd = 0;
+({bb, cc} = aa);
+({
+    bb: aa.bb = dd,
+    cc: [aa.cc],
+    ...aa.dd
+} = aa);
+({bb, ...aa.cc} = aa);
+aa(bb, cc);
+                `),
+
 // PR-459 - Allow destructuring-assignment after function-definition.
 
                 (`
@@ -1543,6 +1623,20 @@ let cc = 0;
     ]
 ] = [];
 aa();
+                `),
+
+// PR-522 - Bugfix - Order a declaration by its first name in the source, 'cc',
+// not by its first nested name 'aa'.
+
+                (`
+let bb = {};
+let {
+    cc = 0,
+    dd: {
+        aa
+    }
+} = bb;
+aa(cc);
                 `)
             ],
             directive: [
@@ -1729,6 +1823,7 @@ String
                 "/*jslint-disable*/\n0\n/*jslint-enable*/"
             ],
             jslint_ignore_line: [
+                "/*global aa*/\naa = 0; //jslint-ignore-line",
                 "0 //jslint-ignore-line",
                 "new aa //jslint-ignore-line"
             ],
@@ -1862,6 +1957,18 @@ export default Object.freeze(async function () {
             new: [
                 "new String`aa`();"
             ],
+            nullish: [
+
+// PR-522 - Bugfix - Allow comparison beside '??', and in logical-assignment and
+// tagged-template, like '||', '=' and call.
+
+                "String(String.aa ?? (String.bb === String.cc));",
+                "String(String.raw`${String.aa === String.bb}`);",
+                "let aa = 0;\naa &&= String.aa === String.bb;\nString(aa);",
+                "let aa;\naa ??= \"aa\";\nString(aa);",
+                "let aa;\naa ??= String.aa === String.bb;\nString(aa);",
+                "let aa;\naa ||= String.aa === String.bb;\nString(aa);"
+            ],
             number: [
                 "String(0.0e0);",
                 "String(0b0);",
@@ -1879,7 +1986,15 @@ export default Object.freeze(async function () {
                 "String(1_234_234.1_234_234E1_234_234);"
             ],
             optional_chaining: [
+                "(String?.aa).bb = 0;",
+                "String((String?.aa)``);",
                 "String().aa?.bb?.cc();",
+
+// PR-522 - Bugfix - Fix jslint treating 'aa[bb]' and 'aa?.[bb]' as equal.
+
+                "String(String?.[0] || String[0]);",
+                "String(String?.in / 0);",
+                "String(new(String?.aa)());",
                 "delete String?.[0];",
                 "delete String?.aa;"
             ],
@@ -1906,11 +2021,18 @@ aa();
             ],
             property: [
 
+// Test variable named like a property of Object.prototype does not crash.
+
+                "/*global constructor*/\nconstructor.aa();",
+
 // PR-519 - Allow computed property-name, string-key method and accessor, and a
 // subscript of an array- or object-literal.
 
                 (`
 /*jslint getset*/
+String({function: function () {
+    return;
+}});
 String({get "a-b"() {
     return;
 }});
@@ -2045,6 +2167,19 @@ try {
     var aa = err; //jslint-ignore-line
 } finally {
     String(aa);
+}
+                `),
+
+// PR-522 - Allow destructured catch-variable, and walk its default.
+
+                (`
+try {
+    String();
+} catch ({
+    cause: [aa],
+    message = aa
+}) {
+    String(message);
 }
                 `)
             ],
@@ -2335,6 +2470,31 @@ aa("${"a".repeat(80)}");
                 html.lastIndexOf("</div>\n</fieldset>")
             ).replace((/<dl>/g), "\n<dl>");
         }
+
+// PR-522 - The report lists parameter names only, not the defaults kept
+// beside them in <name_list>.
+
+        assertOrThrow(
+            reportFunction(
+                "function aa({bb} = {}, cc = 0) {\n    return bb;\n}"
+            ).includes("<dt>parameter</dt><dd>bb, cc</dd>"),
+            "Expected parameters 'bb, cc'."
+        );
+
+// PR-522 - The report lists a destructured catch-variable as an exception.
+
+        assertOrThrow(
+            reportFunction(String(`
+function aa() {
+    try {
+        aa();
+    } catch ({bb}) {
+        aa(bb);
+    }
+}
+            `).trim()).includes("<dt>exception</dt><dd>bb</dd>"),
+            "Expected exception 'bb'."
+        );
 
 // PR-516 - Bugfix - The report's function details list block-scoped names and
 // catch-variables, and mark closure only across a function boundary.
@@ -2707,6 +2867,23 @@ ff();
         ), ["undeclared_a"]);
     });
     jstestIt((
+        "test empty-pattern handling-behavior"
+    ), function () {
+
+// PR-522 - An empty pattern has no name to order, before or after a named one.
+
+        [
+            "let zz = 0;\nlet {} = zz;",
+            "let {} = 0;\nlet aa = 0;\naa();"
+        ].forEach(function (source) {
+            assertJsonEqual(jslint.jslint(source, {
+                beta: true
+            }).warnings.map(function ({code}) {
+                return code;
+            }), ["unexpected_a"], source);
+        });
+    });
+    jstestIt((
         "test warning-test-cause handling-behavior"
     ), async function () {
 
@@ -2719,7 +2896,13 @@ ff();
         const controlList = [];
         const fixtureLineList = [];
         const fixtureList = [];
-        const raiserList = ["stop", "stop_at", "warn", "warn_at"];
+
+// Skip <parse_comma_list> too, so a warning in its nameless callback is filed
+// under the function that called it.
+
+        const raiserList = [
+            "parse_comma_list", "stop", "stop_at", "warn", "warn_at"
+        ];
         const rgxFixtureLine = (
             /^\/\/ (?!\/\/).*, \d+\](?: \/\/jslint-ignore-line)?$/gm
         );

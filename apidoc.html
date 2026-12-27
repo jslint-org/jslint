@@ -67,7 +67,7 @@ body {
 </head>
 <body>
 <div class="apidocDiv">
-<h1>API Doc for <a href="https://github.com/jslint-org/jslint">JSLint (v2026.11.29)</a></h1>
+<h1>API Doc for <a href="https://github.com/jslint-org/jslint">JSLint (v2026.12.30)</a></h1>
 <div class="apidocSectionDiv">
     <a href="#apidocTableOfContents1" id="apidocTableOfContents1">
         <h1>Table of Contents</h1>
@@ -684,7 +684,6 @@ await Promise.all(fixtureList.map(async function ([
     const directive_list = [];  // The directive comments.
     const export_dict = empty();        // The exported names and values.
     const function_list = [];   // The array containing all functions.
-    const function_stack = [];  // The stack of functions.
     const global_dict = empty();        // The object containing the global
                                         // ... declarations.
     const import_list = [];     // The array collecting all import-from strings.
@@ -711,7 +710,10 @@ await Promise.all(fixtureList.map(async function ([
         context: empty(),
         finally: 0,
         from: 0,
-        function_body: tru...
+        function_body: true,
+        id: "(global)",
+        level: 0,
+        line: ...
 }
 </pre></li>
 <li>Example usage:<pre class="apidocCodePre">...
@@ -1080,7 +1082,6 @@ await Promise.all(fixtureList.map(async function ([
         block_stack,
         export_dict,
         function_list,
-        function_stack,
         global_dict,
         import_list,
         is_equal,
@@ -1089,8 +1090,6 @@ await Promise.all(fixtureList.map(async function ([
         property_dict,
         scope_block_pop,
         scope_block_push,
-        scope_function_pop,
-        scope_function_push,
         scope_report_push,
         stop,
         syntax_dict,
@@ -1101,26 +1100,28 @@ await Promise.all(fixtureList.map(async function ([
         warn_at,
         warning_list
     } = state;
+
+// The methods that may be called on a literal, like '"".at(0)'.
+
+    const literal_method_dict = Object.assign(empty(), {
+        "(regexp)": ["exec", "test"],
+        "(string)": [
+            "at", "charCodeAt", "includes", "indexOf", "isWellFormed",
+            "match", "repeat", "replace", "toLowerCase", "toUpperCase",
+            "toWellFormed"
+        ],
+        "[": [
+            "at", "concat", "every", "filter", "find", "findIndex", "flat",
+            "flatMap", "forEach", "includes", "join", "map", "reduce",
+            "some", "toReversed", "toSorted"
+        ]
+    });
     let anon = "anonymous";     // The guessed name for anonymous functions.
     let mode_var;               // "var" if using var; "let" if using let.
     let scope_block;            // The current block-scope.
     let scope_function;         // The current function-scope.
     let token_ii = 0;           // The index of the next token in &lt;token_list&gt;.
-    let token_now = token_global;       // The current token being examined in
-                                        // ... the parse.
-    let token_nxt = token_global;       // The next token to be examined in
-                                        // ... &lt;token_list&gt;.
-    let token_prv = token_global;       // The previous token examined.
-
-    function advance(id, match) {
-
-// Produce the next token.
-
-// Attempt to give helpful names to anonymous functions.
-
-        if (
-            token_now.identifier &amp;&amp;
-            token_now.id !== "function" &amp;&...
+    let token_now = token_global;       // The current token being e...
 }
 </pre></li>
 <li>Example usage:<pre class="apidocCodePre">...
@@ -1157,15 +1158,12 @@ if (!state.mode_json) {
 </span>    const {
         artifact,
         block_stack,
-        function_stack,
         global_dict,
         is_equal,
         is_weird,
         option_dict,
         scope_block_pop,
         scope_block_push,
-        scope_function_pop,
-        scope_function_push,
         scope_report_push,
         syntax_dict,
         token_global,
@@ -1190,41 +1188,36 @@ if (!state.mode_json) {
 
     function action(when) {
 
-// Produce a function that will register task functions that will be called as
-// the tree is traversed.
+// Produce a function that will register one task function per arity and id,
+// to be called as the tree is traversed.
 
         return function (arity, id, task) {
-            let a_set = when[arity];
-            let i_set;
-
-// If this arity has no registrations yet, then create a set object to hold
-// them.
-
-            if (a_set === undefined) {
-                a_set = empty();
-                when[arity] = a_set;
-            }
-
-// If this id has no registrations yet, then create a set array to hold them.
-
-            i_set = a_set[id];
-            if (i_set === undefined) {
-                i_set = [];
-                a_set[id] = i_set;
-            }
-
-// Register the task with the arity and the id.
-
-            i_set.push(task);
+            when[arity] = when[arity] || empty();
+            when[arity][id] = task;
         };
     }
 
     function amble(when) {
 
-// Produce a function that will act on the tasks registered by an action
-// function while walking the tree.
+// Produce a function that will run the tasks registered by an action
+// function for the token's arity and id, then for its arity and all ids.
 
-        return function (the_toke...
+        return function (the_token) {
+            const a_set = when[the_token.arity] || empty();
+            a_set[the_token.id]?.(the_token);
+            a_set["(all)"]?.(the_token);
+        };
+    }
+
+    function check_assignable(name, the_variable) {
+
+// PR-514 - This function will warn bad_assignment_a when &lt;name&gt; has a readonly
+// binding, such as a const, an import, a catch variable or a function name,
+// and return false for that or for no binding.
+
+        if (!the_variable) {
+
+// PR-514 - An undeclared &lt;name&gt; returns false with ...
 }
 </pre></li>
 <li>Example usage:<pre class="apidocCodePre">...
@@ -1302,10 +1295,11 @@ if (
     ], true);
 
     function at_margin(fit) {
-        const at = margin + fit;
-        if (right.from !== at) {
-            return expected_at(at);
-        }
+
+// PR-522 - Bugfix - Keep the column at 0 or above. Else autofix crashed on a
+// 'case' in a closed form top-level switch, whose margin is already 0.
+
+        expected_at(Math.max(0, margin + fit));
     }
 
     function delve(the_block) {
@@ -1322,10 +1316,8 @@ if (
 // ["function aa(){bb:while(aa){aa();}}", "delve", "unused_a", "bb", 15]
 // ["function aa(bb){return;}", "delve", "unused_a", "bb", 13]
 // ["let aa;", "delve", "unused_a", "aa", 5]
-// ["let aa=0;try{aa();}catch(bb){aa();}", "delve", "unused_a", "bb", 26]
-
-                    warn("unused_a", name);
-                } else if (!name.assign...
+// ["let aa=0;[aa]=0;", "delve", "unused_a", "aa", 5]
+// ["let aa=0;tr...
 }
 </pre></li>
 <li>Example usage:<pre class="apidocCodePre">...

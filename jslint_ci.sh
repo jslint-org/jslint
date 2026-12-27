@@ -742,7 +742,7 @@ import moduleFs from "fs";
                 `shDirHttplinkValidate - insecure-link - ${file} - ${url}`
             );
             // ignore duplicate-link
-            if (dict.hasOwnProperty(url)) {
+            if (Object.hasOwn(dict, url)) {
                 return "";
             }
             dict[url] = true;
@@ -780,7 +780,7 @@ import moduleFs from "fs";
                 return "";
             }
             // ignore duplicate-link
-            if (dict.hasOwnProperty(url)) {
+            if (Object.hasOwn(dict, url)) {
                 return "";
             }
             dict[url] = true;
@@ -1176,8 +1176,7 @@ shGithubFileUpload() {(set -e
 shGithubPrFlow() {(set -e
 # This function will run one step of the pull-request and release flow on
 # remote <origin|upstream>, where origin tests the flow on the fork. Every step
-# is safe to re-run except create, since a pull-request is created once, and
-# branch, which appends another pull-commit.
+# is safe to re-run except branch, which appends another pull-commit.
 #
 # branch <remote> <pr|release> [version] [squash-base]
 #     append a pull-commit onto alpha, holding any pending changes, built
@@ -1223,11 +1222,7 @@ import moduleAssert from "assert";
 import moduleChildProcess from "child_process";
 import moduleFs from "fs";
 (async function () {
-    const msCiInterval = 1000 * (
-        process.env.MY_GITHUB_TOKEN
-        ? 60
-        : 120
-    );
+    const msCiInterval = 60 * 1000;
     const msCiTotal = 30 * 60 * 1000;
     // Argument 1 is "-", the script read from stdin.
     const [
@@ -1235,7 +1230,6 @@ import moduleFs from "fs";
     ] = process.argv.slice(2);
     let modePr = "";
     let ownerOrigin = "";
-    let prText;
     let remote = "";
     async function all() {
 
@@ -1250,12 +1244,7 @@ import moduleFs from "fs";
         let prState;
         let tagLog = "";
         let top;
-        moduleAssert.ok(
-            ["pr", "release"].includes(argList[1]),
-            "shGithubPrFlow all - usage: all <origin|upstream> <pr|release>" +
-            " [version] [squash-base]"
-        );
-        modePr = argList[1];
+        await modeParse();
         if (isRelease) {
             top = await versionTop("", true);
             moduleAssert.ok(
@@ -1364,6 +1353,7 @@ import moduleFs from "fs";
         let head;
         let pr;
         let prBranch = "";
+        let prText;
         let prXxx;
         let res;
         let tip;
@@ -1580,7 +1570,7 @@ import moduleFs from "fs";
             await gitRun(["reset", head]);
             moduleAssert.ok(false, "shGithubPrFlow branch - push failed");
         }
-        prTextPrint();
+        prTextPrint(prText);
     }
     function branchMerge() {
         return (
@@ -1937,8 +1927,7 @@ import moduleFs from "fs";
     async function create() {
 
 // This function will open the pull-request of the branch pushed for HEAD,
-// against beta of <remote>. A pull-request is created once, so a re-run on an
-// open one fails.
+// against beta of <remote>, once, so a re-run finds it open.
 
         // Open only on the head-branch the push of HEAD made, never on one
         // whose content HEAD has moved past since.
@@ -1947,6 +1936,7 @@ import moduleFs from "fs";
         const prNumber = Number((/^- PR-(\d+) /).exec(commitMessage)?.[1]);
         const repoRemote = await repoOf(remote);
         let pr;
+        let prText;
         let res;
         await modeParse();
         moduleAssert.ok(
@@ -1959,15 +1949,9 @@ import moduleFs from "fs";
             commitMessage,
             (subcmd === "create" && argList[2]) || ""
         );
-        prTextPrint();
+        prTextPrint(prText);
         pr = (await prGet(branchPull)).open;
         if (pr) {
-            // A re-run of create fails, since it opens nothing, but all goes
-            // on to merge the pull-request that branch kept open.
-            moduleAssert.ok(
-                subcmd === "all",
-                `shGithubPrFlow create - already open - ${pr.html_url}`
-            );
             log(`pull-request already open - ${pr.html_url}`);
             return;
         }
@@ -2048,10 +2032,8 @@ import moduleFs from "fs";
             body: body && JSON.stringify(body),
             headers: {
                 accept: "application/vnd.github+json",
-                "x-github-api-version": "2022-11-28",
-                ...(process.env.MY_GITHUB_TOKEN && {
-                    authorization: `Bearer ${process.env.MY_GITHUB_TOKEN}`
-                })
+                authorization: `Bearer ${process.env.MY_GITHUB_TOKEN}`,
+                "x-github-api-version": "2022-11-28"
             },
             method
         });
@@ -2278,17 +2260,20 @@ import moduleFs from "fs";
             title
         };
     }
-    function prTextPrint() {
+    function prTextPrint({
+        description,
+        title
+    }) {
         // Set the block apart from the git log printed just before it.
         process.stderr.write("\n\n\n\n");
         console.error(String(`
 shGithubPrFlow ${subcmd} - title:
 
-${prText.title}
+${title}
 
 shGithubPrFlow ${subcmd} - description:
 
-${prText.description}
+${description}
         `).trim() + "\n");
     }
     async function publish() {
@@ -2542,6 +2527,11 @@ ${prText.description}
     process.exitCode = 1;
     remote = argList[0] || "";
     ownerOrigin = (await repoOf("origin")).split("/")[0];
+    // Without a token, drafts are invisible and writes fail late.
+    moduleAssert.ok(
+        process.env.MY_GITHUB_TOKEN,
+        `shGithubPrFlow ${subcmd} - needs MY_GITHUB_TOKEN`
+    );
     if (subcmd === "ci_wait") {
         remote = remote.split("/")[0];
         moduleAssert.ok(
@@ -2571,11 +2561,6 @@ ${prText.description}
         moduleAssert.ok(
             ["origin", "upstream"].includes(remote),
             `shGithubPrFlow ${subcmd} - usage: ${subcmd} <origin|upstream> ...`
-        );
-        // Without a token, drafts are invisible and writes fail late.
-        moduleAssert.ok(
-            process.env.MY_GITHUB_TOKEN,
-            `shGithubPrFlow ${subcmd} - needs MY_GITHUB_TOKEN`
         );
         await stepDict[subcmd](subcmd);
     }
@@ -3368,7 +3353,7 @@ function replaceListReplace(replaceList, data) {
         }
         elem.prefix = elem.url.split("/").slice(0, 7).join("/");
         // fetch dateCommitted
-        if (!repoDict.hasOwnProperty(elem.prefix)) {
+        if (!Object.hasOwn(repoDict, elem.prefix)) {
             repoDict[elem.prefix] = true;
             promiseList.push(fetch(elem.prefix.replace(
                 "/blob/",
