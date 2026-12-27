@@ -742,7 +742,7 @@ import moduleFs from "fs";
                 `shDirHttplinkValidate - insecure-link - ${file} - ${url}`
             );
             // ignore duplicate-link
-            if (dict.hasOwnProperty(url)) {
+            if (Object.hasOwn(dict, url)) {
                 return "";
             }
             dict[url] = true;
@@ -780,7 +780,7 @@ import moduleFs from "fs";
                 return "";
             }
             // ignore duplicate-link
-            if (dict.hasOwnProperty(url)) {
+            if (Object.hasOwn(dict, url)) {
                 return "";
             }
             dict[url] = true;
@@ -3353,7 +3353,7 @@ function replaceListReplace(replaceList, data) {
         }
         elem.prefix = elem.url.split("/").slice(0, 7).join("/");
         // fetch dateCommitted
-        if (!repoDict.hasOwnProperty(elem.prefix)) {
+        if (!Object.hasOwn(repoDict, elem.prefix)) {
             repoDict[elem.prefix] = true;
             promiseList.push(fetch(elem.prefix.replace(
                 "/blob/",
