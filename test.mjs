@@ -1217,6 +1217,73 @@ jstestDescribe((
         });
     });
     jstestIt((
+        "test cli-file-multiple handling-behavior"
+    ), async function () {
+        const cleanFile = ".tmp/cli_file_multiple/clean.js";
+        const dirClean = ".tmp/cli_file_multiple/dir_clean";
+        const errors = [];
+        const missingFile = ".tmp/cli_file_multiple/missing.js";
+        const warnFileA = ".tmp/cli_file_multiple/warn_a.js";
+        const warnFileB = ".tmp/cli_file_multiple/warn_b.js";
+        const warnings = [];
+        let exitCode;
+        await moduleFs.promises.mkdir(dirClean, {recursive: true});
+        await moduleFs.promises.writeFile(cleanFile, "let aa = 1;\naa;\n");
+        await moduleFs.promises.writeFile(
+            dirClean + "/ok.js",
+            "let aa = 1;\naa;\n"
+        );
+        await moduleFs.promises.writeFile(warnFileA, "var aa = 1;\n");
+        await moduleFs.promises.writeFile(warnFileB, "var bb = 2;\n");
+
+// Every positional argument is linted, even when an earlier file fails.
+
+        exitCode = await jslint.jslint_cli({
+            console_error: function (msg) {
+                warnings.push(String(msg));
+            },
+            mode_cli: true,
+            process_argv: [
+                "node",
+                "jslint.mjs",
+                cleanFile,
+                warnFileA,
+                dirClean,
+                missingFile,
+                warnFileB
+            ],
+            process_exit: function (code) {
+                errors.push(code);
+            }
+        });
+        assertJsonEqual(exitCode, 1);
+        assertJsonEqual(errors, [1]);
+        assertOrThrow(
+            warnings.some(function (msg) {
+                return msg.includes("warn_a.js");
+            }),
+            warnings.join("\n")
+        );
+        assertOrThrow(
+            warnings.some(function (msg) {
+                return msg.includes("warn_b.js");
+            }),
+            warnings.join("\n")
+        );
+        assertOrThrow(
+            warnings.some(function (msg) {
+                return msg.includes("missing.js");
+            }),
+            warnings.join("\n")
+        );
+        assertOrThrow(
+            warnings.some(function (msg) {
+                return msg.includes("dir_clean/ok.js");
+            }),
+            warnings.join("\n")
+        );
+    });
+    jstestIt((
         "test cli-jslint-wrapper-vim handling-behavior"
     ), function () {
         jslint.jslint_cli({

@@ -2372,12 +2372,11 @@ async function jslint_cli({
 // This function will run jslint from nodejs-cli.
 
     let command;
-    let data;
     let exit_code = 0;
+    let file_list;
     let mode_autofix;
     let mode_report;
     let mode_wrapper_vim;
-    let result;
 
 // PR-509 - Add command jslint_autofix.
 
@@ -2697,120 +2696,142 @@ async function jslint_cli({
         return;
     }
 
-// Normalize file relative to process.cwd().
+// Collect every file or directory argument relative to process.cwd().
 
-    process_argv.slice(2).some(function (arg) {
-        if (!arg.startsWith("-")) {
-            file = file || arg;
-            return true;
-        }
-    });
-    if (!file) {
+    file_list = (
+        file
+        ? [file]
+        : process_argv.slice(2).filter(function (arg) {
+            return !arg.startsWith("-");
+        })
+    );
+    if (file_list.length === 0) {
         return;
     }
-    file = modulePath.resolve(file) + "/";
-    if (file.startsWith(process.cwd() + "/")) {
-        file = file.replace(process.cwd() + "/", "").slice(0, -1) || ".";
-    }
-    file = file.replace((
-        /\\/g
-    ), "/").replace((
-        /\/$/g
-    ), "");
-    if (source) {
-        data = source;
-    } else {
+
+    async function lint_target(target) {
+        let data;
+        let result;
+        target = modulePath.resolve(target) + "/";
+        if (target.startsWith(process.cwd() + "/")) {
+            target = target.replace(process.cwd() + "/", "").slice(0, -1) || (
+                "."
+            );
+        }
+        target = target.replace((
+            /\\/g
+        ), "/").replace((
+            /\/$/g
+        ), "");
+        if (source) {
+            data = source;
+        } else {
 
 // jslint_cli - jslint directory.
 
-        try {
-            data = await moduleFs.promises.readdir(file, "utf8");
-        } catch (ignore) {}
-        if (data) {
-            await Promise.all(data.map(async function (file2) {
-                let code;
-                let result_dir;
-                let time_start = Date.now();
+            try {
+                data = await moduleFs.promises.readdir(target, "utf8");
+            } catch (ignore) {}
+            if (data) {
+                await Promise.all(data.map(async function (file2) {
+                    let code;
+                    let result_dir;
+                    let time_start = Date.now();
 
 // PR-409 - Skip dotfile (e.g. .foo.js) when reading directory.
 
-                if ((/^\./).test(file2)) {
-                    return;
-                }
-                file2 = file + "/" + file2;
-                switch ((/\.\w+?$|$/m).exec(file2)[0]) {
-                case ".cjs":
-                case ".html":
-                case ".js":
-                case ".json":
-                case ".md":
-                case ".mjs":
-                case ".sh":
-                    break;
-                default:
-                    return;
-                }
-                try {
-                    code = await moduleFs.promises.readFile(file2, "utf8");
-                } catch (ignore) {
-                    return;
-                }
-                if (
-                    (/(?:\b|_)(?:lock|min|raw|rollup)(?:\b|_)/).test(file2) ||
-                    !(code && code.length < 1048576)
-                ) {
-                    return;
-                }
-                result_dir = jslint_from_file({
-                    code,
-                    file: file2,
-                    option
-                });
-                if (mode_autofix && result_dir.autofixed !== undefined) {
-                    await fsWriteFileWithParents(file2, result_dir.autofixed);
-                }
-                console_error(
-                    "jslint - " + (Date.now() - time_start) + "ms - " + file2
-                );
-            }));
-            process_exit(exit_code);
-            return exit_code;
-        }
+                    if ((/^\./).test(file2)) {
+                        return;
+                    }
+                    file2 = target + "/" + file2;
+                    switch ((/\.\w+?$|$/m).exec(file2)[0]) {
+                    case ".cjs":
+                    case ".html":
+                    case ".js":
+                    case ".json":
+                    case ".md":
+                    case ".mjs":
+                    case ".sh":
+                        break;
+                    default:
+                        return;
+                    }
+                    try {
+                        code = await moduleFs.promises.readFile(file2, "utf8");
+                    } catch (ignore) {
+                        return;
+                    }
+                    if (
+                        (
+                            /(?:\b|_)(?:lock|min|raw|rollup)(?:\b|_)/
+                        ).test(file2) ||
+                        !(code && code.length < 1048576)
+                    ) {
+                        return;
+                    }
+                    result_dir = jslint_from_file({
+                        code,
+                        file: file2,
+                        option
+                    });
+                    if (mode_autofix && result_dir.autofixed !== undefined) {
+                        await fsWriteFileWithParents(
+                            file2,
+                            result_dir.autofixed
+                        );
+                    }
+                    console_error(
+                        "jslint - " +
+                        (Date.now() - time_start) +
+                        "ms - " +
+                        file2
+                    );
+                }));
+                return;
+            }
 
 // jslint_cli - jslint file.
 
-        try {
-            data = await moduleFs.promises.readFile(file, "utf8");
-        } catch (err) {
-            console_error(err);
-            exit_code = 1;
-            process_exit(exit_code);
-            return exit_code;
+            try {
+                data = await moduleFs.promises.readFile(target, "utf8");
+            } catch (err) {
+                console_error(err);
+                exit_code = 1;
+                return;
+            }
         }
-    }
-    result = jslint_from_file({
-        code: data,
-        file,
-        option
-    });
-    if (mode_autofix && result.autofixed !== undefined) {
-        await fsWriteFileWithParents(file, result.autofixed);
-    }
-    if (mode_report) {
+        result = jslint_from_file({
+            code: data,
+            file: target,
+            option
+        });
+        if (mode_autofix && result.autofixed !== undefined) {
+            await fsWriteFileWithParents(target, result.autofixed);
+        }
+        if (mode_report) {
 
 // A container-file - .html, .md, .sh - lints its embedded blocks one by one
 // and returns no single lint-result, so there is nothing to report on.
 
-        if (result.warnings === undefined) {
-            console_error(`jslint_report - ${file} - not javascript file`);
-            exit_code = 1;
-            process_exit(exit_code);
-            return exit_code;
+            if (result.warnings === undefined) {
+                console_error(
+                    `jslint_report - ${target} - not javascript file`
+                );
+                exit_code = 1;
+                return;
+            }
+            result = jslint.jslint_report(result);
+            result = (
+                `<body class="JSLINT_ JSLINT_REPORT_">\n${result}</body>\n`
+            );
+            await fsWriteFileWithParents(mode_report, result);
         }
-        result = jslint.jslint_report(result);
-        result = `<body class="JSLINT_ JSLINT_REPORT_">\n${result}</body>\n`;
-        await fsWriteFileWithParents(mode_report, result);
     }
+
+    await file_list.reduce(async function (prev, target) {
+        await prev;
+        await lint_target(target);
+    }, Promise.resolve());
     process_exit(exit_code);
     return exit_code;
 }

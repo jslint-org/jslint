@@ -4,7 +4,6 @@
 - jslint - Review negative complexity of regexp-logic.
 - jslint - Review infix-operator binding-powers.
 - jslint - Review negative complexity of switch-statement over if/else.
-- jslint-cli - Lint every file argument, as 'node jslint.mjs aa.mjs bb.mjs' now lints 'aa.mjs' and silently skips 'bb.mjs'.
 - jslint - Check the target of a for-of or for-in head without const or let, e.g. 'for (aa + bb of cc)'.
 - jslint - Relax warning use_open for ternary-operator inside template-literal substitution '${...}'.
 - jslint - Revisit autofix of top-level whitespace, e.g. warning expected_space_a_b on line break inside closed-form expression, and on line break between an accessor's 'get' and its name.
